@@ -432,12 +432,18 @@ if (!function_exists('ti_calculate_integrity_score')) {
         $completed_days = min($completed_days, $total_days);
         $completion_rate = round(($completed_days / $total_days) * 100);
 
+        if ($completed_days === 0) {
+            return 0;
+        }
+
         // Average response length normalized to a 0-100 scale (assuming 30 chars average per answer is 'good')
         $avg_response_length = $completed_days > 0 ? round($total_response_length / $completed_days) : 0;
         $response_score = min(100, round(($avg_response_length / 90) * 100));
 
         // Consistency score calculation (use time intervals between completions)
-        if (count($completion_times) < 2) {
+        if ($completed_days === 0) {
+            $consistency_score = 0;
+        } elseif (count($completion_times) < 2) {
             $consistency_score = 100;
         } else {
             $intervals = array();
