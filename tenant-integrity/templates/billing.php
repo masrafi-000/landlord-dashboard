@@ -209,7 +209,7 @@ jQuery(document).ready(function($) {
     
     // Add Property Slot
     $('#add-property-slot-btn').on('click', function() {
-        if (!confirm('Add an additional property slot for $29.99/month?')) {
+        if (!confirm('Add an additional property slot for $47.00/month?')) {
             return;
         }
         

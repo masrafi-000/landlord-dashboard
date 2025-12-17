@@ -421,50 +421,75 @@ if (!function_exists('ti_calculate_integrity_score')) {
                     strlen($a['answer_2']) +
                     strlen($a['answer_3']);
 
-                if (!empty($a['completed_at'])) {
-                    $completion_times[] = $a['completed_at'];
-                }
+                // if (!empty($a['completed_at'])) {
+                //     $completion_times[] = $a['completed_at'];
+                // }
             }
         }
 
         // Basic completion rate (0-100)
+        // $total_days = 7;
+        // $completed_days = min($completed_days, $total_days);
+        // $completion_rate = round(($completed_days / $total_days) * 100);
+
         $total_days = 7;
         $completed_days = min($completed_days, $total_days);
-        $completion_rate = round(($completed_days / $total_days) * 100);
+
 
         if ($completed_days === 0) {
             return 0;
         }
 
         // Average response length normalized to a 0-100 scale (assuming 30 chars average per answer is 'good')
-        $avg_response_length = $completed_days > 0 ? round($total_response_length / $completed_days) : 0;
+
+        // $avg_response_length = $completed_days > 0 ? round($total_response_length / $completed_days) : 0;
+        // $response_score = min(100, round(($avg_response_length / 90) * 100));
+
+
+         // Progress / completion rate
+        $completion_rate = round(($completed_days / $total_days) * 100);
+
+        // Consistency score (day-based growth)
+        $consistency_score = round(($completed_days / $total_days) * 100);
+        $consistency_score = min(100, max(0, $consistency_score));
+
+        // Response length score (optional quality signal)
+        $avg_response_length = round($total_response_length / $completed_days);
         $response_score = min(100, round(($avg_response_length / 90) * 100));
 
         // Consistency score calculation (use time intervals between completions)
-        if ($completed_days === 0) {
-            $consistency_score = 0;
-        } elseif (count($completion_times) < 2) {
-            $consistency_score = 100;
-        } else {
-            $intervals = array();
-            for ($i = 1; $i < count($completion_times); $i++) {
-                $t1 = strtotime($completion_times[$i - 1]);
-                $t2 = strtotime($completion_times[$i]);
-                $hours = abs($t2 - $t1) / 3600;
-                $intervals[] = $hours;
-            }
-            $deviations = array_map(function ($iv) {
-                return abs($iv - 24);
-            }, $intervals);
-            $avg_deviation = array_sum($deviations) / count($deviations);
-            $consistency_score = max(0, round(100 - ($avg_deviation * 2)));
-        }
+
+        // if ($completed_days === 0) {
+        //     $consistency_score = 0;
+        // } elseif (count($completion_times) >= 2) {
+        //     $consistency_score = 100;
+        // } else {
+        //     $intervals = array();
+        //     for ($i = 1; $i < count($completion_times); $i++) {
+        //         $t1 = strtotime($completion_times[$i - 1]);
+        //         $t2 = strtotime($completion_times[$i]);
+        //         $hours = abs($t2 - $t1) / 3600;
+        //         $intervals[] = $hours;
+        //     }
+        //     $deviations = array_map(function ($iv) {
+        //         return abs($iv - 24);
+        //     }, $intervals);
+        //     $avg_deviation = array_sum($deviations) / count($deviations);
+        //     $consistency_score = max(0, round(100 - ($avg_deviation * 2)));
+        // }
+
+          // Final integrity score
+        $score = round(
+            ($completion_rate * 0.6) +
+            ($consistency_score * 0.3) +
+            ($response_score * 0.1)
+        );
 
         // Weighted score: 60% completion_rate, 30% consistency, 10% response length
-        $score = round(($completion_rate * 0.6) + ($consistency_score * 0.3) + ($response_score * 0.1));
-        $score = max(0, min(100, $score));
+        // $score = round(($completion_rate * 0.6) + ($consistency_score * 0.3) + ($response_score * 0.1));
+        // $score = max(0, min(100, $score));
 
-        return $score;
+        return max(0, min(100, $score));
     }
 }
 
